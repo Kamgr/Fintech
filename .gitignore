@@ -1,8 +1,25 @@
+# AI Studio Conversation History, Brain Artifacts & User Uploads
+.aistudio/
+public/assets/aistudio/
+/assets/aistudio/
+*.tmp
+*.log
+
+# Dependencies & Build Outputs
 node_modules/
 build/
 dist/
+server.js
 coverage/
-.DS_Store
-*.log
-.env*
+
+# Environment Variables & Secrets
+.env
+.env.*
 !.env.example
+*.local
+
+# Operating System & Editor Metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
