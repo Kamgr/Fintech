@@ -17,7 +17,7 @@ export const FilingInputBar: React.FC<FilingInputBarProps> = ({
   setIsLoading,
 }) => {
   const [urlInput, setUrlInput] = useState<string>(
-    'https://www.sec.gov/ix?doc=/Archives/edgar/data/0000037996/000003799626000015/f-20251231.htm'
+    'https://www.sec.gov/ix?doc=/Archives/edgar/data/0000104169/000010416926000025/wmt-20260131.htm'
   );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -111,11 +111,12 @@ export const FilingInputBar: React.FC<FilingInputBarProps> = ({
           <div className="flex items-center flex-wrap gap-1.5">
             <span className="text-slate-400 font-medium">Quick 10-K Presets:</span>
             {[
-              { id: 'COST', label: 'COST (Costco Wholesale)', highlight: true },
+              { id: 'WMT', label: 'WMT (Walmart Inc.)', highlight: true },
+              { id: 'COST', label: 'COST (Costco Wholesale)' },
               { id: 'F', label: 'F (Ford Motor Co)' },
-              { id: 'TSLA', label: 'TSLA (Tesla)' },
               { id: 'AAPL', label: 'AAPL (Apple)' },
               { id: 'MSFT', label: 'MSFT (Microsoft)' },
+              { id: 'TSLA', label: 'TSLA (Tesla)' },
               { id: 'APLE', label: 'APLE (Apple Hospitality)' }
             ].map((preset) => {
               const isSelected = currentInputs.ticker === preset.id;

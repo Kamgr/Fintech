@@ -22,7 +22,11 @@ export function generateFinancialCSV(analysis: FullAnalysisResults, rawInputs: F
   lines.push(`Comparison Year,${escapeCSV(analysis.companyInfo.prevYear)}`);
   lines.push(`Analysis Date,${cleanDate}`);
   lines.push(`Overall Financial Health Score,${analysis.overallScore} / 100 (${analysis.overallHealth.toUpperCase()})`);
-  lines.push('Scoring Methodology,"Weighted Industry Average: Solvency (20%), Profitability (40%), Liquidity (30%), Efficiency (10%) with standard conventional rounding"');
+  const prof = analysis.industryProfile;
+  const weightsSummary = prof
+    ? `Sector-Calibrated (${prof.name}): Solvency (${Math.round(prof.weights.solvency * 100)}%), Profitability (${Math.round(prof.weights.profitability * 100)}%), Liquidity (${Math.round(prof.weights.liquidity * 100)}%), Efficiency (${Math.round(prof.weights.efficiency * 100)}%)`
+    : 'Solvency (25%), Profitability (35%), Liquidity (25%), Efficiency (15%)';
+  lines.push(`Scoring Methodology,${escapeCSV(weightsSummary + ' with standard conventional rounding')}`);
   lines.push(`Executive Summary,${escapeCSV(analysis.executiveSummary)}`);
   lines.push('');
 

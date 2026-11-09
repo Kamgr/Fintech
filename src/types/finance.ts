@@ -57,6 +57,26 @@ export interface FinancialInputs {
   naicsCode?: string;
   naicsTitle?: string;
   industryOverride?: string;
+  fiscalYearEnd?: string;
+
+  // Granular Balance Sheet & Equity Breakdown
+  parentShareholdersEquityCurr?: number; // Parent equity (e.g., Walmart Shareholders' Equity)
+  parentShareholdersEquityPrev?: number;
+  totalShareholdersEquityCurr?: number;  // Consolidated total equity (including noncontrolling interest)
+  totalShareholdersEquityPrev?: number;
+  redeemableNciCurr?: number;            // Redeemable noncontrolling interest (mezzanine equity)
+  redeemableNciPrev?: number;
+  nonredeemableNciCurr?: number;
+  nonredeemableNciPrev?: number;
+
+  // Granular Income Statement Breakdown
+  netSales?: number;                     // Net sales from merchandise/goods
+  totalRevenues?: number;                // Consolidated total revenues (net sales + membership/other)
+  netIncomeParent?: number;              // Net income attributable to parent shareholders
+  consolidatedNetIncome?: number;        // Total consolidated net income
+  grossInterestExpense?: number;         // Total gross interest expense (debt + finance leases)
+  interestExpenseDebt?: number;          // Interest on funded debt
+  interestExpenseLease?: number;         // Interest on finance/capital leases
 }
 
 export type HealthRating = 'strong' | 'adequate' | 'moderate' | 'weak' | 'critical' | 'distorted' | 'neutral';
@@ -230,3 +250,39 @@ export interface CompetitorProfile {
   color: string;
   visible: boolean;
 }
+
+export interface FactCheckItem {
+  id: string;
+  metricKey: string;
+  label: string;
+  category: 'balance_sheet' | 'income_statement' | 'cash_flow';
+  extractedValue: number | null;
+  verifiedValue: number | null;
+  aligned: boolean;
+  variance: number;
+  variancePct: number;
+  statement: string;
+  lineItemLabel: string;
+  verbatimExcerpt: string;
+  rationale: string;
+  applied: boolean;
+}
+
+export interface FactCheckReport {
+  ticker: string;
+  companyName: string;
+  fiscalYear: number;
+  filingUrl: string;
+  accessionNumber?: string;
+  totalItemsAudited: number;
+  alignedCount: number;
+  discrepancyCount: number;
+  alignmentRatePct: number;
+  overallStatus: 'all_aligned' | 'discrepancies_found' | 'corrected';
+  auditSummary: string;
+  items: FactCheckItem[];
+  updatedInputs: FinancialInputs;
+  verifiedAt: string;
+  agentModel?: string;
+}
+

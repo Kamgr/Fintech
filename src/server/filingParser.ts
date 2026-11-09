@@ -47,7 +47,10 @@ export async function fetchSecText(url: string): Promise<string> {
     'Accept-Encoding': 'gzip, deflate',
   };
 
-  const response = await fetch(normalized, { headers });
+  const response = await fetch(normalized, {
+    headers,
+    signal: AbortSignal.timeout(8000)
+  });
   if (!response.ok) {
     throw new Error(`SEC EDGAR server responded with ${response.status}: ${response.statusText} for URL ${normalized}`);
   }

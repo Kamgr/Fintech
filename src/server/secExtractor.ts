@@ -198,12 +198,26 @@ export async function extractDeterministicSecFacts(
     'Liabilities',
     'LiabilitiesCurrentAndNoncurrent'
   ]);
-  recordMetric('shareholdersEquity', [
-    'StockholdersEquity',
+  recordMetric('totalShareholdersEquity', [
     'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest',
+    'StockholdersEquity',
     'CommonStockholdersEquity',
     'PartnersCapital'
   ]);
+  recordMetric('parentShareholdersEquity', [
+    'StockholdersEquity',
+    'CommonStockholdersEquity'
+  ]);
+  recordMetric('redeemableNci', [
+    'TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests',
+    'RedeemableNoncontrollingInterestEquityCarryingAmount',
+    'TemporaryEquityCarryingAmount',
+    'RedeemableNoncontrollingInterest'
+  ]);
+  // Generic shareholdersEquity alias
+  values.shareholdersEquity = values.totalShareholdersEquity ?? values.parentShareholdersEquity;
+  values.shareholdersEquityPrev = values.totalShareholdersEquityPrev ?? values.parentShareholdersEquityPrev;
+
   recordMetric('ppe', [
     'PropertyPlantAndEquipmentNet',
     'PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization',
@@ -216,12 +230,18 @@ export async function extractDeterministicSecFacts(
   ]);
 
   // Derived Total Liabilities if tag is missing (e.g. Walmart, where 'Liabilities' tag is omitted)
-  if (values.totalLiabilities === null && values.totalAssets !== null && values.shareholdersEquity !== null) {
-    const derivedLiab = Math.max(0, values.totalAssets - values.shareholdersEquity);
+  // Reconciles: Total Assets = Total Liabilities + Redeemable NCI + Total Shareholders' Equity
+  // Therefore: Total Liabilities = Total Assets - Redeemable NCI - Total Shareholders' Equity
+  if (values.totalLiabilities === null && values.totalAssets !== null) {
+    const equityToDeduct = values.totalShareholdersEquity ?? values.shareholdersEquity ?? 0;
+    const nciToDeduct = values.redeemableNci ?? 0;
+    const derivedLiab = Math.max(0, values.totalAssets - nciToDeduct - equityToDeduct);
     values.totalLiabilities = derivedLiab;
 
-    const derivedLiabPrev = (values.totalAssetsPrev !== null && values.shareholdersEquityPrev !== null)
-      ? Math.max(0, values.totalAssetsPrev - values.shareholdersEquityPrev)
+    const equityPrevToDeduct = values.totalShareholdersEquityPrev ?? values.shareholdersEquityPrev ?? 0;
+    const nciPrevToDeduct = values.redeemableNciPrev ?? 0;
+    const derivedLiabPrev = values.totalAssetsPrev !== null
+      ? Math.max(0, values.totalAssetsPrev - nciPrevToDeduct - equityPrevToDeduct)
       : null;
     values.totalLiabilitiesPrev = derivedLiabPrev;
 
@@ -244,24 +264,33 @@ export async function extractDeterministicSecFacts(
         accession: effectiveAccn,
         filingForm,
         statementName: 'Consolidated Balance Sheet Identity',
-        tagUsed: 'Derived: Assets - ShareholdersEquity',
+        tagUsed: 'Derived: Assets - Redeemable NCI - Total Shareholders Equity',
         confidence: 'high'
       },
-      explanation: 'Derived mathematically using Balance Sheet equation (Assets - StockholdersEquity).'
+      explanation: 'Derived mathematically using SEC balance sheet identity: Total Assets - Redeemable NCI - Total Shareholders Equity.'
     };
     const idx = missingMetrics.indexOf('totalLiabilities');
     if (idx !== -1) missingMetrics.splice(idx, 1);
   }
 
   // Income Statement Line Items
-  recordMetric('revenue', [
+  recordMetric('netSales', [
     'RevenueFromContractWithCustomerExcludingAssessedTax',
     'SalesRevenueNet',
-    'Revenues',
-    'TotalRevenuesAndOtherIncome',
-    'RevenueFromContractWithCustomerIncludingAssessedTax',
     'SalesRevenueGoodsNet'
   ], true);
+
+  recordMetric('totalRevenues', [
+    'Revenues',
+    'TotalRevenuesAndOtherIncome',
+    'RevenueFromContractWithCustomerExcludingAssessedTax',
+    'SalesRevenueNet'
+  ], true);
+
+  // General revenue is total revenues if present, otherwise net sales
+  values.revenue = values.totalRevenues ?? values.netSales;
+  values.revenuePrev = values.totalRevenuesPrev ?? values.netSalesPrev;
+  evidence['revenue'] = evidence['totalRevenues']?.currentYear ? evidence['totalRevenues'] : evidence['netSales'];
 
   recordMetric('cogs', [
     'CostOfGoodsAndServicesSold',
@@ -273,7 +302,7 @@ export async function extractDeterministicSecFacts(
   recordMetric('grossProfit', ['GrossProfit'], true);
   // Derive gross profit if missing
   if (values.grossProfit === null && values.revenue !== null && values.cogs !== null) {
-    const derivedGp = Math.max(0, values.revenue - values.cogs);
+    const derivedGp = Math.max(0, (values.netSales ?? values.revenue) - values.cogs);
     values.grossProfit = derivedGp;
     evidence['grossProfit'] = {
       metric: 'grossProfit',
@@ -287,7 +316,7 @@ export async function extractDeterministicSecFacts(
         method: 'derived',
         accession: effectiveAccn,
         filingForm,
-        tagUsed: 'Derived: Revenue - COGS',
+        tagUsed: 'Derived: Sales - COGS',
         confidence: 'high'
       }
     };
@@ -301,23 +330,80 @@ export async function extractDeterministicSecFacts(
     'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'
   ], true);
 
+  // Operating Expenses (SG&A)
   recordMetric('operatingExpenses', [
+    'SellingGeneralAndAdministrativeExpense',
     'OperatingExpenses',
-    'CostsAndExpenses'
+    'CostsAndExpenses',
+    'GeneralAndAdministrativeExpense',
+    'OtherOperatingIncomeExpenseNet'
   ], true);
 
-  recordMetric('netIncome', [
-    'NetIncomeLossAvailableToCommonStockholdersBasic',
+  // Derive Operating Expenses if missing: Gross Profit - Operating Income (never leave at 0)
+  if ((values.operatingExpenses === null || values.operatingExpenses === 0) && values.grossProfit !== null && values.operatingIncome !== null) {
+    const derivedOpex = Math.max(0, values.grossProfit - values.operatingIncome);
+    values.operatingExpenses = derivedOpex;
+    evidence['operatingExpenses'] = {
+      metric: 'operatingExpenses',
+      currentYear: {
+        value: derivedOpex,
+        fiscalYear: targetYear,
+        periodEnd: evidence['grossProfit']?.currentYear?.periodEnd || '',
+        unit: 'USD'
+      },
+      source: {
+        method: 'derived',
+        accession: effectiveAccn,
+        filingForm,
+        tagUsed: 'Derived: GrossProfit - OperatingIncome',
+        confidence: 'high'
+      },
+      explanation: 'Derived from Gross Profit minus Operating Income.'
+    };
+    const idx = missingMetrics.indexOf('operatingExpenses');
+    if (idx !== -1) missingMetrics.splice(idx, 1);
+  }
+
+  // Net Income (Parent vs Consolidated)
+  recordMetric('netIncomeParent', [
     'NetIncomeLoss',
-    'ProfitLoss'
+    'NetIncomeLossAvailableToCommonStockholdersBasic'
   ], true);
 
-  recordMetric('interestExpense', [
-    'InterestExpense',
+  recordMetric('consolidatedNetIncome', [
+    'ProfitLoss',
+    'NetIncomeLoss'
+  ], true);
+
+  values.netIncome = values.consolidatedNetIncome ?? values.netIncomeParent;
+  values.netIncomePrev = values.consolidatedNetIncomePrev ?? values.netIncomeParentPrev;
+  evidence['netIncome'] = evidence['consolidatedNetIncome']?.currentYear ? evidence['consolidatedNetIncome'] : evidence['netIncomeParent'];
+
+  // Interest Expense (Debt vs Lease vs Gross Total)
+  recordMetric('interestExpenseDebt', [
     'InterestExpenseDebt',
-    'InterestExpenseNonoperating',
+    'InterestExpense',
     'InterestAndDebtExpense'
   ], true);
+
+  recordMetric('interestExpenseLease', [
+    'InterestExpenseFinanceLease',
+    'InterestExpenseCapitalLeases'
+  ], true);
+
+  recordMetric('grossInterestExpense', [
+    'InterestExpense',
+    'InterestAndDebtExpense'
+  ], true);
+
+  const debtInt = values.interestExpenseDebt ?? 0;
+  const leaseInt = values.interestExpenseLease ?? 0;
+  if (debtInt > 0 || leaseInt > 0) {
+    values.grossInterestExpense = debtInt + leaseInt;
+    values.interestExpense = values.grossInterestExpense;
+  } else {
+    values.interestExpense = values.grossInterestExpense ?? values.interestExpenseDebt;
+  }
 
   // Cash Flow Statement
   recordMetric('operatingCashInflows', [

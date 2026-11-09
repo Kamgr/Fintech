@@ -350,46 +350,76 @@ export const SAMPLE_COMPANIES: Record<string, FinancialInputs> = {
     cik: '0000104169',
     naicsCode: '452311',
     naicsTitle: 'Warehouse Clubs and Supercenters (Sector 45: Retail)',
-    filingUrl: 'https://www.sec.gov/ix?doc=/Archives/edgar/data/0000104169/000010416924000033/wmt-20240131.htm',
-    year: 2024,
-    prevYear: 2023,
+    filingUrl: 'https://www.sec.gov/ix?doc=/Archives/edgar/data/0000104169/000010416926000025/wmt-20260131.htm',
+    year: 2026,
+    prevYear: 2025,
+    fiscalYearEnd: 'January 31, 2026',
     currency: 'USD',
     unitMultiplier: 1,
 
-    // Balance Sheet
-    currentAssets: 76877000000,
-    currentLiabilities: 92201000000,
-    inventory: 54892000000,
-    cashAndEquivalents: 9867000000,
-    totalAssets: 252435000000,
-    totalLiabilities: 169040000000,
-    shareholdersEquityCurr: 83395000000,
-    ppeCurr: 108420000000,
-    accountsReceivableCurr: 8900000000,
+    // Balance Sheet (FY2026 Form 10-K — Period Ended January 31, 2026 vs January 31, 2025)
+    currentAssets: 84874000000,
+    currentLiabilities: 107469000000,
+    inventory: 58851000000,
+    cashAndEquivalents: 10727000000,
+    totalAssets: 284668000000,
+    // Total Liabilities calculated: Total Assets ($284,668M) - Redeemable NCI ($293M) - Total Equity ($105,887M) = $178,488M
+    // Reconciles: $178.488B liabilities + $0.293B redeemable NCI + $105.887B equity = $284.668B total assets
+    totalLiabilities: 178488000000,
+    // Total Shareholders' Equity (Consolidated including Nonredeemable NCI of $6.270B)
+    shareholdersEquityCurr: 105887000000,
+    // Walmart Shareholders' Equity (Parent equity only)
+    parentShareholdersEquityCurr: 99617000000,
+    totalShareholdersEquityCurr: 105887000000,
+    redeemableNciCurr: 293000000,
+    nonredeemableNciCurr: 6270000000,
+    ppeCurr: 136083000000,
+    accountsReceivableCurr: 11172000000,
 
-    totalAssetsPrev: 243450000000,
-    shareholdersEquityPrev: 78500000000,
-    ppePrev: 105000000000,
-    accountsReceivablePrev: 8500000000,
-    inventoryPrev: 56500000000,
+    // Balance Sheet (FY2025 Comparative Column)
+    totalAssetsPrev: 260823000000,
+    totalLiabilitiesPrev: 163131000000,
+    currentAssetsPrev: 79458000000,
+    currentLiabilitiesPrev: 96584000000,
+    cashAndEquivalentsPrev: 9037000000,
+    shareholdersEquityPrev: 97421000000,
+    parentShareholdersEquityPrev: 91013000000,
+    totalShareholdersEquityPrev: 97421000000,
+    redeemableNciPrev: 271000000,
+    nonredeemableNciPrev: 6408000000,
+    ppePrev: 119993000000,
+    accountsReceivablePrev: 9975000000,
+    inventoryPrev: 56435000000,
 
-    noaPrev: 120000000000,
-    noaCurr: 130000000000,
+    // Net Operating Assets (Operating Assets - Operating Liabilities)
+    // FY26: ($284.668B Assets - $10.727B Cash) - ($178.488B Liab - $40.529B Debt/Finance Leases) = $135.982B
+    // FY25: ($260.823B Assets - $9.037B Cash) - ($163.131B Liab - $39.324B Debt/Finance Leases) = $127.979B
+    noaPrev: 127979000000,
+    noaCurr: 135982000000,
 
-    // Income Statement
-    revenuePrev: 61128900000,
-    revenueCurr: 648125000000,
-    cogs: 490052000000,
-    grossProfit: 158073000000,
-    operatingExpenses: 131062000000,
-    operatingIncome: 27011000000,
-    netIncome: 15511000000,
-    interestExpense: 2580000000,
+    // Income Statement (Consolidated Statements of Income)
+    revenuePrev: 680985000000,       // FY25 Total Revenues ($680.985B)
+    revenueCurr: 713163000000,       // FY26 Total Revenues ($713.163B)
+    netSales: 706413000000,          // Net Sales ($706.413B; FY25: $674.538B)
+    totalRevenues: 713163000000,
+    cogs: 535395000000,              // Cost of Sales ($535.395B; FY25: $511.753B)
+    grossProfit: 171018000000,       // Gross Profit ($171.018B; FY25: $162.785B)
+    operatingExpenses: 147943000000, // Operating, Selling, General & Administrative ($147.943B; FY25: $139.884B)
+    operatingIncome: 29825000000,    // Operating Income (EBIT: $29.825B; FY25: $29.348B)
+    // Interest Expense: Total gross interest = Debt $2.318B + Finance Lease $0.481B = $2.799B
+    interestExpense: 2799000000,
+    grossInterestExpense: 2799000000,
+    interestExpenseDebt: 2318000000,
+    interestExpenseLease: 481000000,
+    // Net Income: Consolidated Net Income $22.270B; Walmart Attributable Net Income $21.893B
+    netIncome: 22270000000,
+    consolidatedNetIncome: 22270000000,
+    netIncomeParent: 21893000000,
 
-    // Cash Flow
-    operatingCashInflows: 35726000000,
+    // Cash Flow Statement (Official 10-K Net Cash Provided by Operating Activities)
+    operatingCashInflows: 41565000000,
     operatingCashOutflows: 0,
-    netOperatingCashFlow: 35726000000
+    netOperatingCashFlow: 41565000000
   },
 
   TGT: {

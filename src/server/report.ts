@@ -111,7 +111,9 @@ export async function processSecFilingReport({
     targetAccession: accessionNumber,
   });
 
-  const ticker = tickerHint || deterministic.entityName.split(' ')[0].toUpperCase();
+  // Normalize ticker if entered as WALMART
+  let ticker = tickerHint || deterministic.entityName.split(' ')[0].toUpperCase();
+  if (ticker === 'WALMART') ticker = 'WMT';
 
   const statementData: ExtractedStatementData = {
     companyName: deterministic.entityName,
@@ -138,8 +140,8 @@ export async function processSecFilingReport({
     totalAssetsPrev: mergedValues.totalAssetsPrev,
     totalLiabilities: mergedValues.totalLiabilities,
     totalLiabilitiesPrev: mergedValues.totalLiabilitiesPrev,
-    shareholdersEquityCurr: mergedValues.shareholdersEquity,
-    shareholdersEquityPrev: mergedValues.shareholdersEquityPrev,
+    shareholdersEquityCurr: mergedValues.totalShareholdersEquity || mergedValues.shareholdersEquity,
+    shareholdersEquityPrev: mergedValues.totalShareholdersEquityPrev || mergedValues.shareholdersEquityPrev,
     ppeCurr: mergedValues.ppe,
     ppePrev: mergedValues.ppePrev,
     accountsReceivableCurr: mergedValues.accountsReceivable,
@@ -148,14 +150,14 @@ export async function processSecFilingReport({
     noaCurr,
     noaPrev,
 
-    revenueCurr: mergedValues.revenue,
-    revenuePrev: mergedValues.revenuePrev,
+    revenueCurr: mergedValues.totalRevenues || mergedValues.revenue,
+    revenuePrev: mergedValues.totalRevenuesPrev || mergedValues.revenuePrev,
     cogs: mergedValues.cogs,
     grossProfit: mergedValues.grossProfit,
     operatingExpenses: mergedValues.operatingExpenses,
     operatingIncome: mergedValues.operatingIncome,
-    netIncome: mergedValues.netIncome,
-    interestExpense: mergedValues.interestExpense,
+    netIncome: mergedValues.consolidatedNetIncome || mergedValues.netIncome,
+    interestExpense: mergedValues.grossInterestExpense || mergedValues.interestExpense,
 
     operatingCashInflows: mergedValues.operatingCashInflows,
     operatingCashOutflows: 0,
@@ -184,7 +186,7 @@ export async function processSecFilingReport({
     shortTermInvestmentsCurr: mergedValues.shortTermInvestments || undefined,
     totalAssets: mergedValues.totalAssets || 0,
     totalLiabilities: mergedValues.totalLiabilities || 0,
-    shareholdersEquityCurr: mergedValues.shareholdersEquity || 0,
+    shareholdersEquityCurr: mergedValues.totalShareholdersEquity || mergedValues.shareholdersEquity || 0,
     ppeCurr: mergedValues.ppe || 0,
     accountsReceivableCurr: mergedValues.accountsReceivable || 0,
 
@@ -194,22 +196,37 @@ export async function processSecFilingReport({
     currentLiabilitiesPrev: mergedValues.currentLiabilitiesPrev || undefined,
     cashAndEquivalentsPrev: mergedValues.cashAndEquivalentsPrev || undefined,
     shortTermInvestmentsPrev: mergedValues.shortTermInvestmentsPrev || undefined,
-    shareholdersEquityPrev: mergedValues.shareholdersEquityPrev || 0,
+    shareholdersEquityPrev: mergedValues.totalShareholdersEquityPrev || mergedValues.shareholdersEquityPrev || 0,
     ppePrev: mergedValues.ppePrev || 0,
     accountsReceivablePrev: mergedValues.accountsReceivablePrev || 0,
     inventoryPrev: mergedValues.inventoryPrev !== null ? mergedValues.inventoryPrev : undefined,
 
+    // Granular Balance Sheet Splits
+    parentShareholdersEquityCurr: mergedValues.parentShareholdersEquity || undefined,
+    parentShareholdersEquityPrev: mergedValues.parentShareholdersEquityPrev || undefined,
+    totalShareholdersEquityCurr: mergedValues.totalShareholdersEquity || mergedValues.shareholdersEquity || undefined,
+    totalShareholdersEquityPrev: mergedValues.totalShareholdersEquityPrev || mergedValues.shareholdersEquityPrev || undefined,
+    redeemableNciCurr: mergedValues.redeemableNci || undefined,
+    redeemableNciPrev: mergedValues.redeemableNciPrev || undefined,
+
     noaCurr: noaCurr || 0,
     noaPrev: noaPrev || 0,
 
-    revenueCurr: mergedValues.revenue || 0,
-    revenuePrev: mergedValues.revenuePrev || 0,
+    revenueCurr: mergedValues.totalRevenues || mergedValues.revenue || 0,
+    revenuePrev: mergedValues.totalRevenuesPrev || mergedValues.revenuePrev || 0,
+    netSales: mergedValues.netSales || undefined,
+    totalRevenues: mergedValues.totalRevenues || undefined,
     cogs: mergedValues.cogs || 0,
     grossProfit: mergedValues.grossProfit || 0,
     operatingExpenses: mergedValues.operatingExpenses || 0,
     operatingIncome: mergedValues.operatingIncome || 0,
-    netIncome: mergedValues.netIncome || 0,
-    interestExpense: mergedValues.interestExpense || 0,
+    netIncome: mergedValues.consolidatedNetIncome || mergedValues.netIncome || 0,
+    netIncomeParent: mergedValues.netIncomeParent || undefined,
+    consolidatedNetIncome: mergedValues.consolidatedNetIncome || undefined,
+    interestExpense: mergedValues.grossInterestExpense || mergedValues.interestExpense || 0,
+    grossInterestExpense: mergedValues.grossInterestExpense || undefined,
+    interestExpenseDebt: mergedValues.interestExpenseDebt || undefined,
+    interestExpenseLease: mergedValues.interestExpenseLease || undefined,
 
     operatingCashInflows: mergedValues.operatingCashInflows || 0,
     operatingCashOutflows: 0,

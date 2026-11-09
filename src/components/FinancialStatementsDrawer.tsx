@@ -129,7 +129,8 @@ export const FinancialStatementsDrawer: React.FC<FinancialStatementsDrawerProps>
                 { label: 'Total Assets (Current Year)', key: 'totalAssets' },
                 { label: 'Total Assets (Previous Year)', key: 'totalAssetsPrev' },
                 { label: 'Total Liabilities (Current Year)', key: 'totalLiabilities' },
-                { label: 'Shareholders Equity (Current Year)', key: 'shareholdersEquityCurr' },
+                { label: 'Total Shareholders Equity (Consolidated)', key: 'shareholdersEquityCurr' },
+                { label: 'Parent Shareholders Equity (Walmart Only)', key: 'parentShareholdersEquityCurr' },
                 { label: 'Shareholders Equity (Previous Year)', key: 'shareholdersEquityPrev' },
                 { label: 'PPE (Property, Plant, Equip - Curr)', key: 'ppeCurr' },
                 { label: 'PPE (Property, Plant, Equip - Prev)', key: 'ppePrev' },
@@ -144,7 +145,7 @@ export const FinancialStatementsDrawer: React.FC<FinancialStatementsDrawerProps>
                   </label>
                   <input
                     type="number"
-                    value={(inputs as any)[item.key]}
+                    value={(inputs as any)[item.key] ?? ''}
                     onChange={(e) => handleChange(item.key as any, e.target.value)}
                     className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-slate-200 font-mono text-xs focus:ring-1 focus:ring-cyan-500 focus:outline-none"
                   />
@@ -160,14 +161,16 @@ export const FinancialStatementsDrawer: React.FC<FinancialStatementsDrawerProps>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
-                { label: 'Total Revenue / Sales (Current Year)', key: 'revenueCurr' },
-                { label: 'Total Revenue / Sales (Previous Year)', key: 'revenuePrev' },
+                { label: 'Total Revenues (Current Year)', key: 'revenueCurr' },
+                { label: 'Net Sales (Merchandise Sales)', key: 'netSales' },
+                { label: 'Total Revenues (Previous Year)', key: 'revenuePrev' },
                 { label: 'Cost of Goods Sold (COGS)', key: 'cogs' },
                 { label: 'Gross Profit', key: 'grossProfit' },
-                { label: 'Operating Expenses (Total Opex)', key: 'operatingExpenses' },
+                { label: 'Operating Expenses (SG&A)', key: 'operatingExpenses' },
                 { label: 'Operating Income / EBIT', key: 'operatingIncome' },
-                { label: 'Net Income (Bottom Line)', key: 'netIncome' },
-                { label: 'Interest Expense', key: 'interestExpense' },
+                { label: 'Consolidated Net Income', key: 'netIncome' },
+                { label: 'Net Income Attributable to Parent', key: 'netIncomeParent' },
+                { label: 'Total Gross Interest Expense (Debt+Lease)', key: 'interestExpense' },
               ].map((item) => (
                 <div key={item.key}>
                   <label className="text-slate-400 block mb-1 text-[11px] truncate" title={item.label}>

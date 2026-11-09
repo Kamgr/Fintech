@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { SAMPLE_COMPANIES } from '../data/sampleCompanies';
 import { processSecFilingReport } from './report';
+import { runGeminiFactCheckingAgent } from './geminiFactChecker';
 
 dotenv.config();
 
@@ -564,6 +565,7 @@ async function extractFromSecEdgarFacts(cik: number, targetAccn?: string | null)
 // 1. Fetch & Parse SEC EDGAR Filing
 const KNOWN_TICKER_CIKS: Record<string, string> = {
   WMT: '0000104169',
+  WALMART: '0000104169',
   MSFT: '0000789019',
   AAPL: '0000320193',
   F: '0000037996',
@@ -587,7 +589,8 @@ app.post('/api/sec/fetch-filing', async (req: Request, res: Response) => {
     const { normalized, cik: urlCik, accn } = parseSecUrlDetails(cleanUrl);
 
     // Resolve CIK from URL or ticker symbol
-    const upperTicker = ticker ? ticker.trim().toUpperCase() : '';
+    let upperTicker = ticker ? ticker.trim().toUpperCase() : '';
+    if (upperTicker === 'WALMART') upperTicker = 'WMT';
     const resolvedCik = urlCik || (upperTicker ? KNOWN_TICKER_CIKS[upperTicker] : null);
 
     // If NO URL was provided and user clicked a quick preset ticker, return verified benchmark data
@@ -635,6 +638,33 @@ app.post('/api/sec/fetch-filing', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('SEC Fetch error:', error);
     return res.status(500).json({ error: error.message || 'Failed to process SEC filing' });
+  }
+});
+
+// 1B. Autonomous Gemini 10-K Fact-Checking & Alignment Agent
+app.post('/api/gemini/fact-check-filing', async (req: Request, res: Response) => {
+  try {
+    const { inputs, filingUrl, accessionNumber } = req.body;
+
+    if (!inputs) {
+      return res.status(400).json({ error: 'Missing financial inputs to fact-check.' });
+    }
+
+    console.log(`Activating Gemini 10-K Fact-Checking Agent for ${inputs.companyName} (${inputs.ticker})...`);
+    const report = await runGeminiFactCheckingAgent({
+      inputs,
+      filingUrl,
+      accessionNumber,
+    });
+
+    return res.json({
+      success: true,
+      report,
+      message: `Gemini Fact-Checking Agent completed audit of ${report.totalItemsAudited} statement items. Alignment rate: ${report.alignmentRatePct}%.`,
+    });
+  } catch (err: any) {
+    console.warn('[Gemini Fact-Check Route Handled]', err?.message || 'Execution error');
+    return res.status(500).json({ error: err.message || 'Failed to execute Gemini Fact-Checking Agent.' });
   }
 });
 

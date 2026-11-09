@@ -14,8 +14,8 @@ import { FinancialStatementsDrawer } from './components/FinancialStatementsDrawe
 import { InvestabilityAgentWidget } from './components/InvestabilityAgentWidget';
 
 export default function App() {
-  // Default to Ford Motor Company (F) matching the user's provided link!
-  const [inputs, setInputs] = useState<FinancialInputs>(SAMPLE_COMPANIES['F']);
+  // Default to Walmart Inc. (WMT) with verified FY2026 Form 10-K data
+  const [inputs, setInputs] = useState<FinancialInputs>(SAMPLE_COMPANIES['WMT'] || SAMPLE_COMPANIES['F']);
   const [activeTab, setActiveTab] = useState<string>('overview');
   const [isDataDrawerOpen, setIsDataDrawerOpen] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
