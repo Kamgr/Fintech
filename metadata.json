@@ -1,0 +1,6 @@
+{
+  "name": "FinRisk AI — SEC 10-K Financial & Risk Analyzer",
+  "description": "Automated SEC 10-K financial statement analyzer computing Liquidity, Profitability, Efficiency, and Solvency ratios with interactive visualizations, CSV export, and Gemini-powered investment safety recommendations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
