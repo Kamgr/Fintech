@@ -1,393 +1,381 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  ShieldAlert,
-  ShieldCheck,
-  TrendingUp,
-  Activity,
   AlertOctagon,
   CheckCircle2,
-  DollarSign,
   ArrowRight,
-  Sparkles,
-  Building2
+  ExternalLink,
+  Newspaper,
 } from 'lucide-react';
-import { FullAnalysisResults } from '../types/finance';
+import { FullAnalysisResults, FinancialInputs } from '../types/finance';
+import studioCanvasBg from '../assets/images/procreate_studio_canvas_1794958791792.jpg';
 
 interface ExecutiveSummaryProps {
   analysis: FullAnalysisResults;
+  inputs: FinancialInputs;
   onSelectTab: (tab: string) => void;
+  onOpenDataDrawer?: () => void;
 }
 
-export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({ analysis, onSelectTab }) => {
-  const { overallScore, overallHealth, liquidity, efficiency, profitability, solvency, redFlags, strengths } = analysis;
+export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
+  analysis,
+  inputs,
+  onSelectTab,
+  onOpenDataDrawer,
+}) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const {
+    overallScore,
+    overallHealth,
+    liquidity,
+    efficiency,
+    profitability,
+    solvency,
+    redFlags,
+    strengths,
+  } = analysis;
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return { text: 'text-emerald-400', stroke: '#10b981', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30' };
-    if (score >= 65) return { text: 'text-blue-400', stroke: '#3b82f6', bg: 'bg-blue-500/10', border: 'border-blue-500/30' };
-    if (score >= 50) return { text: 'text-amber-400', stroke: '#f59e0b', bg: 'bg-amber-500/10', border: 'border-amber-500/30' };
-    return { text: 'text-rose-400', stroke: '#f43f5e', bg: 'bg-rose-500/10', border: 'border-rose-500/30' };
+  const getScoreTone = (score: number) => {
+    if (score >= 80) return { text: 'text-emerald-400', stroke: '#10b981', label: 'Strong Health' };
+    if (score >= 65) return { text: 'text-blue-400', stroke: '#3b82f6', label: 'Adequate Health' };
+    if (score >= 50) return { text: 'text-amber-400', stroke: '#f59e0b', label: 'Moderate Risk' };
+    return { text: 'text-rose-400', stroke: '#f43f5e', label: 'Critical Risk' };
   };
 
-  const scoreTheme = getScoreColor(overallScore);
+  const scoreTheme = getScoreTone(overallScore);
 
-  // SVG Gauge calculations
-  const radius = 54;
+  const radius = 58;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (overallScore / 100) * circumference;
 
+  const pillars = [
+    {
+      id: 'liquidity',
+      index: '01',
+      title: 'Liquidity',
+      score: liquidity.score,
+      barColor: 'bg-blue-500',
+      accentText: 'text-blue-400',
+      statA: {
+        label: 'Current Ratio',
+        value: liquidity.currentRatio !== null ? `${liquidity.currentRatio.toFixed(2)}x` : 'N/A',
+      },
+      statB: {
+        label: 'Cash Ratio',
+        value: liquidity.cashRatio !== null ? `${liquidity.cashRatio.toFixed(2)}x` : 'N/A',
+      },
+      note: liquidity.metrics[0]?.interpretation || liquidity.summary,
+    },
+    {
+      id: 'efficiency',
+      index: '02',
+      title: 'Efficiency',
+      score: efficiency.score,
+      barColor: 'bg-emerald-500',
+      accentText: 'text-emerald-400',
+      statA: {
+        label: 'DSO Collection',
+        value: efficiency.dso !== null ? `${efficiency.dso.toFixed(1)}d` : 'N/A',
+      },
+      statB: {
+        label: 'PPE Turnover',
+        value: efficiency.ppet !== null ? `${efficiency.ppet.toFixed(2)}x` : 'N/A',
+      },
+      note: efficiency.summary,
+    },
+    {
+      id: 'profitability',
+      index: '03',
+      title: 'Profitability',
+      score: profitability.score,
+      barColor: 'bg-violet-500',
+      accentText: 'text-violet-400',
+      statA: {
+        label: 'Net Margin',
+        value: profitability.pm !== null ? `${(profitability.pm * 100).toFixed(1)}%` : 'N/A',
+      },
+      statB: {
+        label: 'Operating Margin',
+        value:
+          profitability.operatingMargin !== null
+            ? `${(profitability.operatingMargin * 100).toFixed(1)}%`
+            : 'N/A',
+      },
+      note: profitability.metrics[0]?.interpretation || profitability.summary,
+    },
+    {
+      id: 'solvency',
+      index: '04',
+      title: 'Solvency',
+      score: solvency.score,
+      barColor: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      statA: {
+        label: 'Debt Ratio',
+        value: solvency.debtRatio !== null ? `${(solvency.debtRatio * 100).toFixed(1)}%` : 'N/A',
+      },
+      statB: {
+        label: 'Interest Coverage',
+        value: solvency.tie !== null ? `${solvency.tie.toFixed(1)}x` : 'N/A',
+      },
+      note: solvency.summary,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      
-      {/* Prominent Company Banner & NAICS Industry Profile */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              {analysis.companyInfo.name}
-            </h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-lg bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 font-mono font-bold">
-              {analysis.companyInfo.ticker}
-            </span>
-            {analysis.industryProfile && (
-              <span className="text-xs px-2.5 py-0.5 rounded-lg bg-cyan-950/70 text-cyan-300 border border-cyan-500/30 font-semibold flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Sector: {analysis.industryProfile.name}</span>
-                {analysis.industryProfile.naicsCode && (
-                  <span className="text-[11px] font-mono text-slate-400">
-                    (NAICS {analysis.industryProfile.naicsCode})
-                  </span>
+    <div className="space-y-8">
+      {/* Studio Hero Canvas Showcase */}
+      <section className="relative rounded-[24px] bg-[#131317] border border-white/[0.08] overflow-hidden">
+        {/* Background Artwork & Contrast Scrim */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#16161d] via-[#131317] to-[#0f131f]"
+        >
+          {!imgFailed && (
+            <img
+              src={studioCanvasBg}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setImgFailed(true)}
+              className="w-full h-full object-cover opacity-75"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#131317] via-[#131317]/90 to-[#131317]/45" />
+        </div>
+
+        <div className="relative z-10 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          {/* Left Hero Identity & NAICS Calibration */}
+          <div className="lg:col-span-8 flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              {/* Unboxed Metadata Line */}
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#a1a1aa]">
+                <span className="font-mono font-semibold text-[#f5f5f7]">
+                  {analysis.companyInfo.ticker}
+                </span>
+                {inputs.cik && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">CIK {inputs.cik}</span>
+                  </>
                 )}
-              </span>
+                {analysis.industryProfile && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{analysis.industryProfile.name}</span>
+                    {analysis.industryProfile.naicsCode && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">
+                          NAICS {analysis.industryProfile.naicsCode}
+                        </span>
+                      </>
+                    )}
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">
+                  FY{analysis.companyInfo.year} vs FY{analysis.companyInfo.prevYear}
+                </span>
+                {inputs.filingUrl && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      href={inputs.filingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300 hover:underline transition-colors"
+                    >
+                      <span>SEC Filing</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </>
+                )}
+              </div>
+
+              {/* Sculptural Display Company Name */}
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-bold text-[#f5f5f7] tracking-[-0.025em] leading-[1.08]">
+                {analysis.companyInfo.name}
+              </h1>
+
+              {/* Concise Analyst Synthesis */}
+              <p className="text-sm sm:text-base text-[#d4d4d8] max-w-2xl leading-relaxed">
+                {analysis.executiveSummary}
+              </p>
+            </div>
+
+            {/* NAICS Industry Calibration Weights Bar (Unboxed Hairline Row) */}
+            {analysis.industryProfile && (
+              <div className="pt-5 border-t border-white/[0.08] space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#a1a1aa]">
+                    Industry Calibration Weights · {analysis.industryProfile.name}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono tabular-nums text-[#f5f5f7]">
+                    <span>
+                      Solvency{' '}
+                      <strong className="text-amber-400">
+                        {Math.round(analysis.industryProfile.weights.solvency * 100)}%
+                      </strong>
+                    </span>
+                    <span>
+                      Profitability{' '}
+                      <strong className="text-violet-400">
+                        {Math.round(analysis.industryProfile.weights.profitability * 100)}%
+                      </strong>
+                    </span>
+                    <span>
+                      Liquidity{' '}
+                      <strong className="text-blue-400">
+                        {Math.round(analysis.industryProfile.weights.liquidity * 100)}%
+                      </strong>
+                    </span>
+                    <span>
+                      Efficiency{' '}
+                      <strong className="text-emerald-400">
+                        {Math.round(analysis.industryProfile.weights.efficiency * 100)}%
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+                <p className="text-xs text-[#a1a1aa] max-w-2xl">
+                  {analysis.industryProfile.description}
+                </p>
+              </div>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Form 10-K Fundamental Financial Ratio Health & Solvency Analysis (FY{analysis.companyInfo.year} vs FY{analysis.companyInfo.prevYear})
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-          <span className="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2">
-            <span>Overall Score:</span>
-            <span className="font-mono text-cyan-400 font-black text-sm">{overallScore}/100</span>
-          </span>
-        </div>
-      </div>
 
-      {/* Fallback Warning if Industry is Generic */}
-      {analysis.industryProfile?.isFallback && (
-        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-200">
-          <AlertOctagon className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold">Industry Benchmark Notice: </span>
-            <span>{analysis.industryProfile.warning || 'Industry-specific NAICS benchmarks were unavailable for this filing. Generic baseline thresholds were applied.'}</span>
-          </div>
-        </div>
-      )}
+          {/* Right Primary Focal Anchor: Composite Health Gauge */}
+          <div className="lg:col-span-4 flex flex-col items-center justify-center lg:border-l lg:border-white/[0.08] lg:pl-8 pt-6 lg:pt-0 border-t border-white/[0.08] lg:border-t-0">
+            <span className="text-xs font-medium text-[#a1a1aa] mb-4">
+              Composite Financial Health
+            </span>
 
-      {/* Industry-Aware Weighting & Context Card */}
-      {analysis.industryProfile && (
-        <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs uppercase tracking-wider font-bold text-cyan-400">
-                Industry-Aware Calibration Engine
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">
-                10 Sector Benchmarks
-              </span>
-            </div>
-            <p className="text-xs text-slate-300 max-w-2xl">
-              {analysis.industryProfile.description}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="text-[11px] text-slate-400 font-semibold mr-1">Sector Weights:</div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-indigo-300" title="Solvency Weight">
-                Solv: {Math.round(analysis.industryProfile.weights.solvency * 100)}%
-              </span>
-              <span className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-emerald-400" title="Profitability Weight">
-                Prof: {Math.round(analysis.industryProfile.weights.profitability * 100)}%
-              </span>
-              <span className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-cyan-400" title="Liquidity Weight">
-                Liq: {Math.round(analysis.industryProfile.weights.liquidity * 100)}%
-              </span>
-              <span className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-purple-400" title="Efficiency Weight">
-                Eff: {Math.round(analysis.industryProfile.weights.efficiency * 100)}%
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Top Banner: Overall Risk Meter + Category Quick-Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        
-        {/* Radial Overall Gauge Card (4 cols) */}
-        <div className="lg:col-span-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 p-6 flex flex-col justify-between shadow-xl">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">
-                Composite Financial Health
-              </span>
-              <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider border ${scoreTheme.bg} ${scoreTheme.text} ${scoreTheme.border}`}>
-                {overallHealth}
-              </span>
-            </div>
-
-            {/* Circular Gauge */}
-            <div className="flex flex-col items-center justify-center my-6 relative">
-              <svg className="w-36 h-36 transform -rotate-90">
+            <div className="relative flex items-center justify-center my-1">
+              <svg className="w-40 h-40 transform -rotate-90" aria-hidden="true">
                 <circle
-                  cx="72"
-                  cy="72"
+                  cx="80"
+                  cy="80"
                   r={radius}
-                  className="stroke-slate-800"
-                  strokeWidth="10"
+                  stroke="rgba(255,255,255,0.08)"
+                  strokeWidth="8"
                   fill="transparent"
                 />
                 <circle
-                  cx="72"
-                  cy="72"
+                  cx="80"
+                  cy="80"
                   r={radius}
                   stroke={scoreTheme.stroke}
-                  strokeWidth="10"
+                  strokeWidth="8"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeDashoffset}
                   strokeLinecap="round"
                   fill="transparent"
-                  className="transition-all duration-1000 ease-out"
+                  className="transition-all duration-700 ease-out"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-4xl font-extrabold font-mono text-white tracking-tight">
+                <span className="text-5xl font-display font-bold tabular-nums text-[#f5f5f7] tracking-tight">
                   {overallScore}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">
-                  out of 100
+                <span className="text-xs font-mono tabular-nums text-[#a1a1aa] mt-0.5">
+                  / 100
                 </span>
               </div>
             </div>
-          </div>
 
-          <div className="pt-4 border-t border-slate-800/80 text-center">
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Synthesized from SEC 10-K balance sheet, income statement, and cash flow fundamentals.
-            </p>
+            <div className="mt-4 text-center space-y-1">
+              <div className={`text-sm font-semibold capitalize ${scoreTheme.text}`}>
+                {overallHealth} · {scoreTheme.label}
+              </div>
+              <p className="text-xs text-[#a1a1aa] max-w-[220px]">
+                Weighted across audited Form 10-K statements
+              </p>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* 4 Pillars Breakdown (8 cols) */}
-        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          
-          {/* 1. Liquidity Pillar */}
-          <div
-            onClick={() => onSelectTab('liquidity')}
-            className="group rounded-xl bg-slate-900/90 hover:bg-slate-850 border border-slate-800 p-4 transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-                    <DollarSign className="w-4 h-4" />
-                  </div>
-                  <h4 className="text-sm font-semibold text-white">1. Liquidity</h4>
-                </div>
-                <span className="font-mono text-base font-bold text-cyan-400">
-                  {liquidity.score}/100
-                </span>
-              </div>
-
-              {/* Progress bar */}
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden my-2">
-                <div
-                  className="bg-cyan-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${liquidity.score}%` }}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs my-2 font-mono">
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">Current Ratio</span>
-                  <span className="font-semibold text-slate-200">
-                    {liquidity.currentRatio !== null ? `${liquidity.currentRatio.toFixed(2)}x` : 'N/A'}
-                  </span>
-                </div>
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">Cash Ratio</span>
-                  <span className="font-semibold text-slate-200">
-                    {liquidity.cashRatio !== null ? `${liquidity.cashRatio.toFixed(2)}x` : 'N/A'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/60">
-              <span className="truncate max-w-[200px]">{liquidity.metrics[0]?.interpretation}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-cyan-400 group-hover:translate-x-1 transition-transform" />
-            </div>
+      {/* Fallback Warning if Industry is Generic */}
+      {analysis.industryProfile?.isFallback && (
+        <div className="p-4 rounded-2xl bg-[#161410] border border-amber-500/30 flex items-start gap-3 text-xs text-amber-200">
+          <AlertOctagon className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-semibold">Industry Benchmark Notice: </span>
+            <span>
+              {analysis.industryProfile.warning ||
+                'Industry-specific NAICS benchmarks were unavailable for this filing. Generic baseline thresholds were applied.'}
+            </span>
           </div>
-
-          {/* 2. Efficiency Pillar */}
-          <div
-            onClick={() => onSelectTab('efficiency')}
-            className="group rounded-xl bg-slate-900/90 hover:bg-slate-850 border border-slate-800 p-4 transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                    <Activity className="w-4 h-4" />
-                  </div>
-                  <h4 className="text-sm font-semibold text-white">2. Efficiency</h4>
-                </div>
-                <span className="font-mono text-base font-bold text-emerald-400">
-                  {efficiency.score}/100
-                </span>
-              </div>
-
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden my-2">
-                <div
-                  className="bg-emerald-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${efficiency.score}%` }}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs my-2 font-mono">
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">DSO (Collection)</span>
-                  <span className="font-semibold text-slate-200">
-                    {efficiency.dso !== null ? `${efficiency.dso.toFixed(1)}d` : 'N/A'}
-                  </span>
-                </div>
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">PPE Turnover</span>
-                  <span className="font-semibold text-slate-200">
-                    {efficiency.ppet !== null ? `${efficiency.ppet.toFixed(2)}x` : 'N/A'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/60">
-              <span className="truncate max-w-[200px]">{efficiency.summary}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-emerald-400 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </div>
-
-          {/* 3. Profitability Pillar */}
-          <div
-            onClick={() => onSelectTab('profitability')}
-            className="group rounded-xl bg-slate-900/90 hover:bg-slate-850 border border-slate-800 p-4 transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <h4 className="text-sm font-semibold text-white">3. Profitability</h4>
-                </div>
-                <span className="font-mono text-base font-bold text-indigo-400">
-                  {profitability.score}/100
-                </span>
-              </div>
-
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden my-2">
-                <div
-                  className="bg-indigo-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${profitability.score}%` }}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs my-2 font-mono">
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">Net Margin</span>
-                  <span className="font-semibold text-slate-200">
-                    {profitability.pm !== null ? `${(profitability.pm * 100).toFixed(1)}%` : 'N/A'}
-                  </span>
-                </div>
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">Operating Margin</span>
-                  <span className="font-semibold text-slate-200">
-                    {profitability.operatingMargin !== null ? `${(profitability.operatingMargin * 100).toFixed(1)}%` : 'N/A'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/60">
-              <span className="truncate max-w-[200px]">{profitability.metrics[0]?.interpretation}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-indigo-400 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </div>
-
-          {/* 4. Solvency Pillar */}
-          <div
-            onClick={() => onSelectTab('solvency')}
-            className="group rounded-xl bg-slate-900/90 hover:bg-slate-850 border border-slate-800 p-4 transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
-                    <ShieldAlert className="w-4 h-4" />
-                  </div>
-                  <h4 className="text-sm font-semibold text-white">4. Solvency</h4>
-                </div>
-                <span className="font-mono text-base font-bold text-amber-400">
-                  {solvency.score}/100
-                </span>
-              </div>
-
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden my-2">
-                <div
-                  className="bg-amber-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${solvency.score}%` }}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs my-2 font-mono">
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">Debt Ratio</span>
-                  <span className="font-semibold text-slate-200">
-                    {solvency.debtRatio !== null ? `${(solvency.debtRatio * 100).toFixed(1)}%` : 'N/A'}
-                  </span>
-                </div>
-                <div className="bg-slate-950/60 p-1.5 rounded border border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 block">TIE (Coverage)</span>
-                  <span className="font-semibold text-slate-200">
-                    {solvency.tie !== null ? `${solvency.tie.toFixed(1)}x` : 'N/A'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/60">
-              <span className="truncate max-w-[200px]">{solvency.summary}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-amber-400 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </div>
-
         </div>
-      </div>
+      )}
 
-      {/* Red Flags & Core Strengths Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        
-        {/* Red Flags Card */}
-        <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-5 space-y-3">
-          <div className="flex items-center gap-2 text-rose-400 font-semibold text-sm">
-            <AlertOctagon className="w-4 h-4" />
-            <span>Identified Risk Factors & Vulnerabilities</span>
+      {/* 4-Column Pillar Strip (Full-Width Bento Row) */}
+      <section aria-label="Financial Ratio Pillars" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {pillars.map((pillar) => (
+          <button
+            key={pillar.id}
+            type="button"
+            onClick={() => onSelectTab(pillar.id)}
+            className="group text-left rounded-2xl bg-[#131317] hover:bg-[#17171d] border border-white/[0.08] hover:border-white/[0.18] p-5 transition-colors flex flex-col justify-between cursor-pointer"
+          >
+            <div className="space-y-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold text-[#f5f5f7]">
+                  <span className="font-mono text-xs text-[#71717a] mr-1.5">{pillar.index}.</span>
+                  {pillar.title}
+                </span>
+                <span className={`font-display text-2xl font-bold tabular-nums ${pillar.accentText}`}>
+                  {pillar.score}
+                </span>
+              </div>
+
+              <div className="w-full bg-white/[0.07] h-1 rounded-full overflow-hidden">
+                <div
+                  className={`${pillar.barColor} h-full rounded-full transition-all duration-500`}
+                  style={{ width: `${pillar.score}%` }}
+                />
+              </div>
+
+              {/* Clean unboxed key-value stats */}
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <span className="text-[11px] text-[#a1a1aa] block">{pillar.statA.label}</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-[#f5f5f7]">
+                    {pillar.statA.value}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[#a1a1aa] block">{pillar.statB.label}</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-[#f5f5f7]">
+                    {pillar.statB.value}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2 text-xs text-[#a1a1aa]">
+              <span className="truncate">{pillar.note}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-[#71717a] group-hover:text-[#f5f5f7] group-hover:translate-x-0.5 transition-all shrink-0" />
+            </div>
+          </button>
+        ))}
+      </section>
+
+      {/* Editorial Split: Vulnerabilities & Balance Sheet Strengths */}
+      <section className="rounded-2xl bg-[#131317] border border-white/[0.08] grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-white/[0.07] divide-y md:divide-y-0 divide-white/[0.07]">
+        <div className="p-6 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-rose-400">
+            <AlertOctagon className="w-4 h-4 shrink-0" />
+            <h3>Identified Risk Factors</h3>
           </div>
           {redFlags.length === 0 ? (
-            <p className="text-xs text-slate-400">No critical threshold breaches detected in current ratios.</p>
+            <p className="text-sm text-[#a1a1aa]">
+              No critical threshold breaches detected in current ratios.
+            </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-2.5 text-sm text-[#d4d4d8]">
               {redFlags.map((flag, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 flex-shrink-0" />
+                <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
+                  <span className="text-rose-400 font-mono text-xs mt-1 shrink-0">—</span>
                   <span>{flag}</span>
                 </li>
               ))}
@@ -395,62 +383,70 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({ analysis, on
           )}
         </div>
 
-        {/* Strengths Card */}
-        <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-5 space-y-3">
-          <div className="flex items-center gap-2 text-emerald-400 font-semibold text-sm">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Balance Sheet & Operating Strengths</span>
+        <div className="p-6 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-400">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <h3>Balance Sheet & Operating Strengths</h3>
           </div>
           {strengths.length === 0 ? (
-            <p className="text-xs text-slate-400">Operating at standard baseline levels without outsized ratio moats.</p>
+            <p className="text-sm text-[#a1a1aa]">
+              Operating at standard baseline levels without outsized ratio moats.
+            </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-2.5 text-sm text-[#d4d4d8]">
               {strengths.map((str, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
+                <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
+                  <span className="text-emerald-400 font-mono text-xs mt-1 shrink-0">—</span>
                   <span>{str}</span>
                 </li>
               ))}
             </ul>
           )}
         </div>
+      </section>
 
-      </div>
-
-      {/* On The News & Gemini Gem Feature Card */}
-      <div className="rounded-xl bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 border border-indigo-900/50 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md">
-            <Sparkles className="w-5 h-5" />
+      {/* Live News & Gemini Research Strip */}
+      <section className="rounded-2xl bg-[#131317] border border-white/[0.08] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs text-[#a1a1aa]">
+            <Newspaper className="w-3.5 h-3.5 text-blue-400" />
+            <span>Live Google News & Wall Street Journal Dossier</span>
           </div>
-          <div>
-            <h4 className="text-xs font-bold text-white flex items-center gap-2">
-              <span>On The News — Real Google News & Gemini Gem</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-medium font-mono uppercase">
-                Live Feed
-              </span>
-            </h4>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Read real-time Google News and Wall Street Journal search stories for {analysis.companyInfo.name}, and chat live with the dedicated {analysis.companyInfo.ticker} Gemini Gem.
-            </p>
-          </div>
+          <h3 className="text-base font-display font-semibold text-[#f5f5f7]">
+            Connect real-time market headlines to {analysis.companyInfo.name} ratios
+          </h3>
+          <p className="text-sm text-[#a1a1aa]">
+            Review current coverage and evaluate financial impact with the AI Investment Advisor.
+          </p>
         </div>
-        <button
-          onClick={() => onSelectTab('on-the-news')}
-          className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-950/40 whitespace-nowrap transition-all cursor-pointer"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-          <span>Open On The News & Gem</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
 
-      {/* Executive Summary Narrative */}
-      <div className="rounded-xl bg-slate-900/60 border border-slate-800 p-4 text-xs text-slate-300 leading-relaxed font-sans">
-        <span className="font-semibold text-slate-200">Analyst Synthesis: </span>
-        {analysis.executiveSummary}
-      </div>
-
+        <div className="flex items-center flex-wrap gap-3 shrink-0">
+          {onOpenDataDrawer && (
+            <button
+              type="button"
+              onClick={onOpenDataDrawer}
+              className="px-4 py-2.5 rounded-xl bg-[#1c1c22] hover:bg-[#24242c] border border-white/[0.1] text-[#f5f5f7] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Statement Inputs
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onSelectTab('ai-advisor')}
+            className="px-4 py-2.5 rounded-xl bg-[#1c1c22] hover:bg-[#24242c] border border-white/[0.1] text-[#f5f5f7] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+          >
+            Safety Verdict
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('on-the-news')}
+            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <span>Open News Dossier</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </section>
     </div>
   );
 };

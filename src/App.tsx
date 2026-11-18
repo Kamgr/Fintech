@@ -12,9 +12,9 @@ import { InvestmentSafetyAdvisor } from './components/InvestmentSafetyAdvisor';
 import { OnTheNewsSection } from './components/OnTheNewsSection';
 import { FinancialStatementsDrawer } from './components/FinancialStatementsDrawer';
 import { InvestabilityAgentWidget } from './components/InvestabilityAgentWidget';
+import { ArrowRight } from 'lucide-react';
 
 export default function App() {
-  // Default to Walmart Inc. (WMT) with verified FY2026 Form 10-K data
   const [inputs, setInputs] = useState<FinancialInputs>(SAMPLE_COMPANIES['WMT'] || SAMPLE_COMPANIES['F']);
   const [activeTab, setActiveTab] = useState<string>('overview');
   const [isDataDrawerOpen, setIsDataDrawerOpen] = useState<boolean>(false);
@@ -26,7 +26,7 @@ export default function App() {
   const [activeStoryContext, setActiveStoryContext] = useState<RealNewsArticle | null>(null);
   const [agentExternalPrompt, setAgentExternalPrompt] = useState<string | null>(null);
 
-  // Memoized financial analysis using exact Python formulas and industry-aware benchmarks
+  // Memoized financial analysis using exact deterministic TypeScript formulas and NAICS benchmarks
   const analysis = useMemo(() => {
     return runFullFinancialAnalysis(inputs, industryOverride);
   }, [inputs, industryOverride]);
@@ -42,46 +42,110 @@ export default function App() {
     setIndustryOverride(undefined);
   };
 
+  const isRatioSubTab =
+    activeTab === 'liquidity' ||
+    activeTab === 'efficiency' ||
+    activeTab === 'profitability' ||
+    activeTab === 'solvency';
+
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-slate-100 flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
-      
-      {/* Top Application Header */}
+    <div className="min-h-screen bg-[#0b0b0e] text-[#f5f5f7] flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+      {/* Top Studio Navigation Bar */}
       <Header
         analysis={analysis}
         inputs={inputs}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        onOpenDataDrawer={() => setIsDataDrawerOpen(true)}
       />
 
-      {/* 10-K Filing URL Input & Preset Bar */}
+      {/* Studio Command & Filing Input Bar */}
       <FilingInputBar
         onLoadInputs={handleLoadInputs}
         currentInputs={inputs}
         isLoading={isLoading}
         setIsLoading={setIsLoading}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        analysis={analysis}
+        onOpenDataDrawer={() => setIsDataDrawerOpen(true)}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        
-        {/* TAB 1: EXECUTIVE DASHBOARD */}
+      {/* Main Studio Canvas */}
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-8 sm:py-10">
+        {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
-          <div className="space-y-8">
-            <ExecutiveSummary analysis={analysis} onSelectTab={setActiveTab} />
-            <div className="border-t border-slate-800/80 pt-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-bold text-white tracking-wide uppercase">
-                  Automated Visualization Previews
-                </h3>
+          <div className="space-y-12">
+            <ExecutiveSummary
+              analysis={analysis}
+              inputs={inputs}
+              onSelectTab={setActiveTab}
+              onOpenDataDrawer={() => setIsDataDrawerOpen(true)}
+            />
+
+            <section className="pt-8 border-t border-white/[0.07] space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-display font-bold text-[#f5f5f7] tracking-tight">
+                    Financial Telemetry & Peer Benchmark
+                  </h2>
+                  <p className="text-sm text-[#a1a1aa] mt-1">
+                    Visual balance sheet breakdown and NAICS-calibrated competitor comparison
+                  </p>
+                </div>
                 <button
                   onClick={() => setActiveTab('visualizations')}
-                  className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-400 hover:text-blue-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  View Full Visualizations &rarr;
+                  <span>Explore full charts</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
-              <Visualizations analysis={analysis} inputs={inputs} />
+              <Visualizations
+                analysis={analysis}
+                inputs={inputs}
+                onAskAgentAboutCompetitor={(prompt) => {
+                  setAgentExternalPrompt(prompt);
+                  setIsAgentOpen(true);
+                }}
+              />
+            </section>
+          </div>
+        )}
+
+        {/* RATIO SUB-DOCK FOR RATIO VIEWS */}
+        {isRatioSubTab && (
+          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.07]">
+            <div>
+              <span className="text-xs text-[#a1a1aa]">Ratio Pillars · {analysis.companyInfo.ticker}</span>
+              <h2 className="text-lg font-display font-semibold text-[#f5f5f7] mt-0.5">
+                Fundamental Statement Ratios
+              </h2>
+            </div>
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#131317] border border-white/[0.08] overflow-x-auto no-scrollbar">
+              {[
+                { id: 'liquidity', label: '01. Liquidity', score: analysis.liquidity.score },
+                { id: 'efficiency', label: '02. Efficiency', score: analysis.efficiency.score },
+                { id: 'profitability', label: '03. Profitability', score: analysis.profitability.score },
+                { id: 'solvency', label: '04. Solvency', score: analysis.solvency.score },
+              ].map((item) => {
+                const selected = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-2 cursor-pointer ${
+                      selected
+                        ? 'bg-[#f5f5f7] text-[#0b0b0e] font-semibold'
+                        : 'text-[#a1a1aa] hover:text-[#f5f5f7]'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <span className={`font-mono text-[11px] tabular-nums ${selected ? 'text-[#0b0b0e]/70' : 'text-[#71717a]'}`}>
+                      {item.score}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -144,11 +208,11 @@ export default function App() {
               { label: 'PPE Turnover > 5.0x', range: 'Strong', meaning: 'Fixed assets generate exceptionally high revenue volume.' },
             ]}
             formulaNotes={[
-              'Accounts Receivable Turnover (ART) = Revenue / Average A/R',
+              'Accounts Receivable Turnover (ART) = Net Sales / Average A/R',
               'Days Sales Outstanding (DSO) = 365 / ART',
               'Inventory Turnover (INVT) = COGS / Average Inventory [ (Inventory_curr + Inventory_prev) / 2 ]',
               'Days Inventory Outstanding (DIO) = 365 / INVT',
-              'PPE Turnover (PPET) = Revenue / Average Net PPE'
+              'PPE Turnover (PPET) = Net Sales / Average Net PPE'
             ]}
           />
         )}
@@ -171,13 +235,13 @@ export default function App() {
             ]}
             formulaNotes={[
               'Revenue Growth YoY = ((Revenue_curr - Revenue_prev) / Revenue_prev) * 100',
-              'Return on Equity (ROE) = Net Income / Average Shareholders Equity (high ROE reflects both pricing power and share repurchase equity contraction)',
-              'Return on Assets (ROA) = Net Income / Average Total Assets',
-              'Profit Margin (PM) = Net Income / Revenue',
-              'Gross Profit Margin (GPM) = Gross Profit / Revenue',
-              'Operating Margin = Operating Income / Revenue',
-              'Expense-to-Sales (ETS) = (Operating Expenses / Revenue) * 100',
-              'Return on Net Operating Assets (RNOA) = Operating Income / Average NOA [Operating Assets (ex-cash/marketables) - Operating Liab (ex-debt)]'
+              'Return on Equity (ROE) = Parent Net Income / Average Parent Shareholders Equity',
+              'Return on Assets (ROA) = Consolidated Net Income / Average Total Assets',
+              'Profit Margin (PM) = Consolidated Net Income / Total Revenues',
+              'Gross Profit Margin (GPM) = Gross Profit / Net Sales',
+              'Operating Margin = Operating Income / Net Sales',
+              'Expense-to-Sales (ETS) = (Operating Expenses / Net Sales) * 100',
+              'Return on Net Operating Assets (RNOA) = Operating Income / Average NOA'
             ]}
           />
         )}
@@ -195,14 +259,14 @@ export default function App() {
               { label: 'Total Liab / Equity 1.0 - 2.5x', range: 'Moderate', meaning: 'Acceptable leverage ratio common across companies with large vendor payables.' },
               { label: 'Total Liab / Equity > 2.5x', range: 'Elevated Liab', meaning: 'Total liabilities exceed equity; mitigated when operating cash flow and interest coverage are high.' },
               { label: 'Debt Ratio < 40%', range: 'Low', meaning: 'Low reliance on debt; total liabilities are modest compared to assets.' },
-              { label: 'Times Interest Earned > 20.0x', range: 'Fortress', meaning: 'Operating income (EBIT) easily satisfies annual debt interest (e.g. Apple 40.22x).' },
+              { label: 'Times Interest Earned > 20.0x', range: 'Fortress', meaning: 'Operating income (EBIT) easily satisfies annual debt interest.' },
               { label: 'Times Interest Earned < 1.5x', range: 'Critical', meaning: 'Earnings are insufficient to cover interest obligations.' },
             ]}
             formulaNotes={[
-              'Total Liabilities-to-Equity = Total Liabilities / Average Shareholders Equity (includes accounts payable, deferred revenue, and operating obligations; distinct from financial debt)',
+              'Total Liabilities-to-Equity = Total Liabilities / Ending Total Shareholders Equity',
               'Debt Ratio = Total Liabilities / Total Assets',
-              'Equity Ratio = Shareholders Equity / Total Assets',
-              'Times Interest Earned (TIE) = EBIT / Interest Expense ($158.06B EBIT / $3.93B interest expense in note disclosures = 40.22x)'
+              'Equity Ratio = Total Shareholders Equity / Total Assets',
+              'Times Interest Earned (TIE) = EBIT / Gross Interest Expense (Debt + Finance Lease Interest)'
             ]}
           />
         )}
@@ -223,7 +287,6 @@ export default function App() {
         {activeTab === 'ai-advisor' && (
           <InvestmentSafetyAdvisor inputs={inputs} analysis={analysis} />
         )}
-
       </main>
 
       {/* Raw Statement Inputs / Simulation Drawer */}
@@ -231,23 +294,24 @@ export default function App() {
         isOpen={isDataDrawerOpen}
         onClose={() => setIsDataDrawerOpen(false)}
         inputs={inputs}
+        analysis={analysis}
         onUpdateInputs={handleLoadInputs}
         onResetInputs={handleResetInputs}
       />
 
-      {/* Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950 py-4 mt-12 text-center text-[11px] text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      {/* Quiet Studio Footer */}
+      <footer className="border-t border-white/[0.07] bg-[#0b0b0e] py-6 mt-12">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#71717a]">
           <span>
-            FinRisk AI • Form 10-K Financial Ratio & Risk Analytics Engine
+            FinRisk · SEC Form 10-K Fundamental Ratio & Industry Calibration Workspace
           </span>
-          <span className="text-slate-600">
-            For educational & fundamental risk evaluation purposes. Not financial advice.
+          <span>
+            For educational and fundamental risk evaluation purposes. Not financial advice.
           </span>
         </div>
       </footer>
 
-      {/* Floating Bottom Investability Help Chat Box */}
+      {/* Floating Investability Advisor */}
       <InvestabilityAgentWidget
         inputs={inputs}
         analysis={analysis}
@@ -258,7 +322,6 @@ export default function App() {
         externalPrompt={agentExternalPrompt}
         onClearExternalPrompt={() => setAgentExternalPrompt(null)}
       />
-
     </div>
   );
 }

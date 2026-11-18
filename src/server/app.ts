@@ -588,8 +588,12 @@ app.post('/api/sec/fetch-filing', async (req: Request, res: Response) => {
     const cleanUrl = url ? url.trim() : '';
     const { normalized, cik: urlCik, accn } = parseSecUrlDetails(cleanUrl);
 
-    // Resolve CIK from URL or ticker symbol
-    let upperTicker = ticker ? ticker.trim().toUpperCase() : '';
+    // Resolve CIK from URL or ticker symbol (ignore ticker if caller passed a URL)
+    const rawTicker = ticker ? ticker.trim() : '';
+    let upperTicker =
+      rawTicker && !rawTicker.includes('/') && !rawTicker.includes('http') && rawTicker.length <= 12
+        ? rawTicker.toUpperCase()
+        : '';
     if (upperTicker === 'WALMART') upperTicker = 'WMT';
     const resolvedCik = urlCik || (upperTicker ? KNOWN_TICKER_CIKS[upperTicker] : null);
 

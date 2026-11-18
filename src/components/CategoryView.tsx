@@ -1,7 +1,7 @@
 import React from 'react';
-import { MetricItem, HealthRating } from '../types/finance';
+import { MetricItem } from '../types/finance';
 import { MetricCard } from './MetricCard';
-import { ShieldCheck, Info, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { ShieldCheck, Info } from 'lucide-react';
 
 interface CategoryViewProps {
   title: string;
@@ -22,39 +22,42 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
   formulaNotes,
   benchmarkGuide,
 }) => {
-  const getScoreTheme = (s: number) => {
-    if (s >= 80) return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
-    if (s >= 65) return 'text-blue-400 bg-blue-500/10 border-blue-500/30';
-    if (s >= 50) return 'text-amber-400 bg-amber-500/10 border-amber-500/30';
-    return 'text-rose-400 bg-rose-500/10 border-rose-500/30';
+  const getScoreTone = (s: number) => {
+    if (s >= 80) return 'text-emerald-400';
+    if (s >= 65) return 'text-blue-400';
+    if (s >= 50) return 'text-amber-400';
+    return 'text-rose-400';
   };
 
   return (
-    <div className="space-y-6">
-      
-      {/* Category Banner */}
-      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-cyan-400">
-              MODULE 0{categoryNumber}
-            </span>
-            <span className="text-slate-600">•</span>
-            <h2 className="text-lg font-bold text-white tracking-tight">{title} Analysis</h2>
+    <div className="space-y-8">
+      {/* Category Studio Header */}
+      <div className="rounded-2xl bg-[#131317] border border-white/[0.08] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-xs text-[#a1a1aa]">
+            <span className="font-mono tabular-nums">0{categoryNumber}</span>
+            <span aria-hidden="true">·</span>
+            <span>Financial Pillar Analysis</span>
           </div>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#f5f5f7] tracking-tight">
+            {title}
+          </h2>
+          <p className="text-sm text-[#a1a1aa] max-w-2xl leading-relaxed">
             {summary}
           </p>
         </div>
 
-        <div className={`px-4 py-2 rounded-xl border flex items-center gap-3 ${getScoreTheme(score)}`}>
+        <div className="sm:border-l sm:border-white/[0.08] sm:pl-6 flex items-center gap-3 shrink-0">
           <div>
-            <span className="text-[10px] uppercase font-bold tracking-wider block opacity-80">
-              Pillar Score
-            </span>
-            <span className="font-mono text-xl font-bold">{score}/100</span>
+            <span className="text-xs text-[#a1a1aa] block">Pillar Score</span>
+            <div className="flex items-baseline gap-1">
+              <span className={`font-display text-3xl font-bold tabular-nums ${getScoreTone(score)}`}>
+                {score}
+              </span>
+              <span className="font-mono text-xs text-[#71717a]">/100</span>
+            </div>
           </div>
-          <ShieldCheck className="w-5 h-5" />
+          <ShieldCheck className={`w-6 h-6 ${getScoreTone(score)}`} />
         </div>
       </div>
 
@@ -65,23 +68,25 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
         ))}
       </div>
 
-      {/* Benchmark Rules & Methodology Guide */}
+      {/* Benchmark Rules & Methodology Guide (Single-elevation hairline grid) */}
       {benchmarkGuide && benchmarkGuide.length > 0 && (
-        <div className="rounded-xl bg-slate-900/60 border border-slate-800 p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-            <Info className="w-4 h-4 text-cyan-400" />
-            <span>Evaluation Thresholds & Financial Rulebook (as defined in Python script)</span>
+        <div className="rounded-2xl bg-[#131317] border border-white/[0.08] p-6 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#f5f5f7]">
+            <Info className="w-4 h-4 text-blue-400" />
+            <span>Evaluation Thresholds & Financial Rulebook</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-2 border-t border-white/[0.06]">
             {benchmarkGuide.map((rule, idx) => (
-              <div key={idx} className="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80 text-xs">
-                <div className="flex justify-between font-mono font-semibold text-slate-200">
-                  <span>{rule.label}</span>
-                  <span className="text-cyan-400">{rule.range}</span>
+              <div key={idx} className="space-y-1">
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-mono font-semibold text-[#f5f5f7] tabular-nums">
+                    {rule.label}
+                  </span>
+                  <span className="text-blue-400 font-medium shrink-0">{rule.range}</span>
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1">
+                <p className="text-xs text-[#a1a1aa] leading-relaxed">
                   {rule.meaning}
-                </div>
+                </p>
               </div>
             ))}
           </div>
@@ -90,14 +95,19 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
 
       {/* Formula Notes */}
       {formulaNotes && formulaNotes.length > 0 && (
-        <div className="rounded-xl bg-slate-950/50 border border-slate-800/60 p-4 text-xs text-slate-400 space-y-1">
-          <span className="font-semibold text-slate-300 block mb-1">Methodology Notes:</span>
-          {formulaNotes.map((note, i) => (
-            <p key={i}>• {note}</p>
-          ))}
+        <div className="rounded-2xl bg-[#131317] border border-white/[0.08] p-6 text-xs text-[#a1a1aa] space-y-2">
+          <span className="font-semibold text-[#f5f5f7] block text-sm">
+            Formula Definitions
+          </span>
+          <div className="space-y-1.5 font-mono pt-1">
+            {formulaNotes.map((note, i) => (
+              <p key={i} className="leading-relaxed">
+                {note}
+              </p>
+            ))}
+          </div>
         </div>
       )}
-
     </div>
   );
 };

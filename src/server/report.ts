@@ -111,8 +111,18 @@ export async function processSecFilingReport({
     targetAccession: accessionNumber,
   });
 
-  // Normalize ticker if entered as WALMART
-  let ticker = tickerHint || deterministic.entityName.split(' ')[0].toUpperCase();
+  // Resolve clean ticker symbol: valid hint -> SEC filename prefix (e.g. hpq-20251031.htm) -> entityName token
+  const cleanHint =
+    tickerHint &&
+    !tickerHint.includes('/') &&
+    !tickerHint.toUpperCase().includes('HTTP') &&
+    /^[A-Za-z0-9.-]{1,10}$/.test(tickerHint.trim())
+      ? tickerHint.trim().toUpperCase()
+      : '';
+  const urlTickerMatch = filingUrl?.match(/\/([a-z]{1,6})-(?:20\d{6}|\d{8})\.html?/i);
+  const urlTicker = urlTickerMatch ? urlTickerMatch[1].toUpperCase() : '';
+  const entityToken = deterministic.entityName.split(/[\s,]+/)[0]?.toUpperCase() || 'CORP';
+  let ticker = cleanHint || urlTicker || entityToken;
   if (ticker === 'WALMART') ticker = 'WMT';
 
   const statementData: ExtractedStatementData = {
